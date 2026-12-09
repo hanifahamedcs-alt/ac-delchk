@@ -110,7 +110,7 @@
               class="flex-1 h-10 px-3 rounded-lg border border-indigo-300 bg-white text-xs font-mono focus:outline-none focus:border-indigo-600" />
             <button type="button" onclick="toggleApiKeyVisibility()" class="px-3 h-10 rounded-lg bg-white border border-indigo-300 text-xs font-bold text-slate-700">Show</button>
           </div>
-          <p class="text-[11px] text-indigo-800/80 mt-1">Stored locally in your browser only. Enables 1-tap <strong>AI Smart Scan</strong> on uploaded slip photos.</p>
+          <p class="text-[11px] text-indigo-800/80 mt-1">Stored locally in your browser only. Uses Gemini 2.5 Flash Vision with automatic model fallback.</p>
         </div>
 
         <div class="border-t border-indigo-200 pt-2.5">
@@ -167,7 +167,7 @@
           <label for="rawOrderInput" class="text-[11px] font-bold uppercase text-slate-500">Order Text (Auto-filled from Scan or Paste WhatsApp Message)</label>
           <button type="button" onclick="clearRawInput()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">Clear Text</button>
         </div>
-        <textarea id="rawOrderInput" rows="5" placeholder="Example:&#10;PSB Traders - மணமேல்குடி&#10;2300/- 10' Castle Tile - 7 nos&#10;4000/- 20' Blue - 4 nos&#10;19mm Screw - 2 case"
+        <textarea id="rawOrderInput" rows="5" placeholder="Example:&#10;Golden Steel Madukkur&#10;123/- 3 Design 0.30 - 2 Roll&#10;4 Design 0.30 - 2 Roll&#10;Cash - 1 Roll"
           class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 focus:outline-none text-sm font-medium leading-relaxed"></textarea>
       </div>
 
@@ -177,7 +177,7 @@
           Build / Update Loading Checklist
         </button>
         <button type="button" onclick="loadSampleAllSlips()" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-extrabold text-xs border border-slate-300 transition">
-          Simulate 8 Real Slips
+          Simulate 9 Real Slips
         </button>
       </div>
     </section>
@@ -202,7 +202,7 @@
       <!-- EMPTY STATE -->
       <div id="emptyChecklistState" class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
         <p class="text-sm font-extrabold text-slate-700">No items in loading checklist yet</p>
-        <p class="text-xs text-slate-500 mt-1">Paste a WhatsApp order, upload a slip photo, or tap <strong>Simulate 8 Real Slips</strong> above.</p>
+        <p class="text-xs text-slate-500 mt-1">Paste a WhatsApp order, upload a slip photo, or tap <strong>Simulate 9 Real Slips</strong> above.</p>
       </div>
 
       <!-- STOPS CONTAINER -->
@@ -238,15 +238,15 @@
       <input type="hidden" id="editItemIndex" />
       <div>
         <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Unloading Stop / Party</label>
-        <input id="modalStopInput" type="text" placeholder="e.g. PSB Traders - Manamelkudi" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+        <input id="modalStopInput" type="text" placeholder="e.g. Golden Steel Madukkur" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
       </div>
       <div>
         <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Product / Sheet Profile</label>
-        <input id="modalProductInput" type="text" placeholder="e.g. Tata Durashine Blue / 19mm Screw" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+        <input id="modalProductInput" type="text" placeholder="e.g. Design Roll / Tata Durashine Blue" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
       </div>
       <div class="grid grid-cols-3 gap-2">
         <div>
-          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Length (ft)</label>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Length / Width (ft)</label>
           <input id="modalLengthInput" type="number" step="0.25" min="0" placeholder="12" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
         </div>
         <div>
@@ -267,7 +267,7 @@
       </div>
       <div>
         <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Spec / Thickness / Note (Optional)</label>
-        <input id="modalNoteInput" type="text" placeholder="e.g. 0.20mm / Half Thread / Less 60%" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold" />
+        <input id="modalNoteInput" type="text" placeholder="e.g. 0.30mm / Half Thread / Less 60%" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold" />
       </div>
       <div class="flex gap-2 pt-1">
         <button type="button" onclick="closeModal('itemModal')" class="flex-1 h-11 rounded-xl bg-slate-100 font-bold text-sm text-slate-700">Cancel</button>
@@ -324,10 +324,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ahamad_lorry_verifier_v3';
-    const HISTORY_KEY = 'ahamad_lorry_history_v3';
+    const STORAGE_KEY = 'ahamad_lorry_verifier_v4';
+    const HISTORY_KEY = 'ahamad_lorry_history_v4';
     const AI_KEY_STORAGE = 'ahamad_gemini_api_key';
-    const DICT_STORAGE_KEY = 'ahamad_custom_dictionary_v1';
+    const DICT_STORAGE_KEY = 'ahamad_custom_dictionary_v2';
 
     const DEFAULT_DICTIONARY = [
       { from: 'கடப்பாறை', to: 'Crowbar (Kadaparai)' },
@@ -338,6 +338,7 @@
       { from: 'மணமேல்குடி', to: 'Manamelkudi' },
       { from: 'தளவாய்', to: 'Thalavai' },
       { from: 'பெரம்பலூர்', to: 'Perambalur' },
+      { from: 'மதுக்கூர்', to: 'Madukkur' },
       { from: 'சாரா ஸ்டீல்', to: 'Sara Steel' },
       { from: 'castle tile', to: 'Castle Tile Sheet' },
       { from: 'sky blue', to: 'Tata Durashine Sky Blue' },
@@ -589,7 +590,7 @@
       });
     }
 
-    function compressImageToDataUrl(file, maxWidth = 950, quality = 0.72) {
+    function compressImageToDataUrl(file, maxWidth = 1024, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -732,6 +733,29 @@
       }
     }
 
+    async function resolveAvailableGeminiModels(apiKey) {
+      const preferred = [
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-3-flash-preview',
+        'gemini-2.5-pro'
+      ];
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return preferred;
+        const json = await res.json();
+        const liveFlashModels = (json.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(name => /gemini-(2\.5|3)/.test(name));
+        return liveFlashModels.length > 0
+          ? [...new Set([...preferred.filter(p => liveFlashModels.includes(p)), ...liveFlashModels])]
+          : preferred;
+      } catch (e) {
+        return preferred;
+      }
+    }
+
     async function scanPhotoWithGeminiAi(photoIdx) {
       const apiKey = (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
       if (!apiKey) {
@@ -750,53 +774,45 @@
       const bar = document.getElementById('ocrProgressBar');
       box.classList.remove('hidden');
       txt.textContent = 'Gemini Vision reading handwritten English & Tamil slip...';
-      pct.textContent = '65%';
-      bar.style.width = '65%';
+      pct.textContent = '55%';
+      bar.style.width = '55%';
 
       const base64Data = photo.dataUrl.split(',')[1];
       const dictHints = customDictionary.map(d => `${d.from} => ${d.to}`).join(', ');
 
-      const prompt = `You are an order parser for Ahamad & Company (roofing sheets, screws, crowbars, shovels, hammers in Trichy, Tamil Nadu).
-Extract the customer/party name, unloading town/destination, transport notes (e.g., "வண்டி வரும்" / "Lorry Coming", "2 சிப்பம்", "Design in whatsapp"), and every line item from this dispatch order slip.
-Rules:
-1. Ignore rate/price numbers like "130/-", "110/-", "2300/-", "4000/-", "3400/-", "120/-", "123/-", "124". Do NOT treat prices as quantities.
+      const prompt = `You are an order parser for Ahamad & Company (roofing sheets, design rolls, screws, crowbars, shovels, hammers in Trichy, Tamil Nadu).
+Read this handwritten dispatch order slip and return ONLY a valid JSON object matching this exact structure:
+{
+  "stopTitle": "Party or Shop Name",
+  "destination": "Town or City Name",
+  "stopNote": "Any delivery note like Lorry Coming / 2 Sippam / Design in whatsapp or empty string",
+  "items": [
+    {
+      "product": "Product or Sheet/Roll Name",
+      "lengthFeet": 0,
+      "qty": 1,
+      "unit": "nos",
+      "category": "sheet",
+      "spec": "Thickness, gauge, or note like 0.30mm or 24G"
+    }
+  ]
+}
+
+Critical Extraction Rules:
+1. Ignore rate/price numbers like "130/-", "123/-", "110/-", "2300/-", "4000/-", "3400/-", "120/-", "124". Do NOT treat prices as quantities.
 2. If a quantity is crossed out and corrected (e.g. "7 nos" crossed out and "4 nos" written next to it), extract ONLY the final corrected quantity (4).
-3. Parse dimensions like "12x3 0.20mm" -> lengthFeet: 12, spec: "0.20mm". Parse "24G 8 1/4 x 3 1/4" -> lengthFeet: 8.25, spec: "24G". Parse "8x3 30mm" on sheets -> lengthFeet: 8, spec: "0.30mm".
+3. Parse dimensions like "12x3 0.20mm" -> lengthFeet: 12, spec: "0.20mm". Parse "24G 8 1/4 x 3 1/4" -> lengthFeet: 8.25, spec: "24G". Parse "3 Design 0.30 - 2 Roll" -> product: "3' Design Roll", lengthFeet: 3, spec: "0.30mm", qty: 2, unit: "roll", category: "accessory".
 4. Preserve exact units: "nos", "box", "case", "kattu" (for கட்டு), "roll", or "pcs".
-5. Classify category: "sheet" for roofing sheets (Durashine, Shaktee, Kosh, Castle Tile, GC/GP sheets, Blue/Sky Blue sheets) and "accessory" for screws, crowbars (கடப்பாறை), shovels, hammers (1 LB - 12 LB), and plain rolls (பிளைன் Roll).
+5. Classify category: "sheet" for cut roofing sheets (Durashine, Shaktee, Kosh, Castle Tile, GC/GP sheets, Blue/Sky Blue sheets) and "accessory" for coils/rolls (Design Roll, Plain Roll, Cash Roll), screws, crowbars (கடப்பாறை), shovels, and hammers (1 LB - 12 LB).
 6. Apply these custom dictionary mappings if matched: ${dictHints}`;
 
-      const responseSchema = {
-        type: 'OBJECT',
-        properties: {
-          stopTitle: { type: 'STRING' },
-          destination: { type: 'STRING' },
-          stopNote: { type: 'STRING' },
-          items: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                product: { type: 'STRING' },
-                lengthFeet: { type: 'NUMBER' },
-                qty: { type: 'INTEGER' },
-                unit: { type: 'STRING' },
-                category: { type: 'STRING' },
-                spec: { type: 'STRING' }
-              },
-              required: ['product', 'lengthFeet', 'qty', 'unit', 'category', 'spec']
-            }
-          }
-        },
-        required: ['stopTitle', 'destination', 'stopNote', 'items']
-      };
-
-      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const modelsToTry = await resolveAvailableGeminiModels(apiKey);
       let extracted = null;
       let lastError = '';
 
       for (const modelName of modelsToTry) {
         try {
+          txt.textContent = `Scanning with ${modelName}...`;
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -809,20 +825,20 @@ Rules:
               }],
               generationConfig: {
                 temperature: 0.1,
-                responseMimeType: 'application/json',
-                responseSchema
+                responseMimeType: 'application/json'
               }
             })
           });
 
           if (!resp.ok) {
             const errBody = await resp.text();
-            lastError = `${modelName} HTTP ${resp.status}: ${errBody.slice(0, 140)}`;
+            lastError = `${modelName} HTTP ${resp.status}: ${errBody.slice(0, 160)}`;
             continue;
           }
 
           const data = await resp.json();
-          const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          let rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          rawJsonText = rawJsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
           if (rawJsonText) {
             extracted = JSON.parse(rawJsonText);
             break;
@@ -842,9 +858,11 @@ Rules:
       bar.style.width = '100%';
       txt.textContent = 'Extracted ' + extracted.items.length + ' items!';
 
-      const headerTitle = extracted.destination && !extracted.stopTitle.toLowerCase().includes(extracted.destination.toLowerCase())
-        ? `${extracted.stopTitle} - ${extracted.destination}`
-        : (extracted.stopTitle || extracted.destination || 'Scanned Order');
+      const stopTitle = (extracted.stopTitle || '').trim();
+      const dest = (extracted.destination || '').trim();
+      const headerTitle = dest && !stopTitle.toLowerCase().includes(dest.toLowerCase())
+        ? `${stopTitle}${stopTitle ? ' - ' : ''}${dest}`
+        : (stopTitle || dest || 'Scanned Order');
 
       const newStop = {
         id: 'stop_' + Date.now(),
@@ -871,11 +889,11 @@ Rules:
       setTimeout(() => box.classList.add('hidden'), 1200);
     }
 
-    /* ================= OFFLINE RULE-BASED PARSER (ALL 8 SLIP FORMATS) ================= */
+    /* ================= OFFLINE RULE-BASED PARSER (ALL 9 SLIP FORMATS) ================= */
     const KNOWN_TOWNS = [
       'manamelkudi', 'மணமேல்குடி', 'pudukkottai', 'virudhachalam', 'trichy', 'tiruchirappalli',
       'salem', 'selam', 'ariyalur', 'karaikal', 'tanjore', 'thanjavur', 'perambalur', 'பெரம்பலூர்',
-      'thalavai', 'தளவாய்', 'pattukkottai', 'aranthangi', 'lalgudi', 'musiri', 'thuraiyur'
+      'thalavai', 'தளவாய்', 'madukkur', 'மதுக்கூர்', 'pattukkottai', 'aranthangi', 'lalgudi', 'musiri', 'thuraiyur'
     ];
 
     function applyShorthandDictionary(text) {
@@ -926,13 +944,11 @@ Rules:
       };
 
       for (let rawLine of lines) {
-        // Strip WhatsApp [date, time] sender: prefix if present
         let line = rawLine.replace(/^\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\]?\s*[^:]+:\s*/i, '').trim();
         if (!line) continue;
 
         const lower = line.toLowerCase();
 
-        // Check standalone note lines (வண்டி வரும், 2 சிப்பம், Design in whatsapp, Less 60%, no less)
         if (/^(வண்டி\s*வரும்|lorry\s*coming|2\s*சிப்பம்|\d+\s*சிப்பம்|design\s*in\s*whatsapp)/i.test(line)) {
           if (!currentStop) ensureStop('Dispatch Order');
           currentStop.note = currentStop.note ? `${currentStop.note} • ${line}` : line;
@@ -948,10 +964,9 @@ Rules:
           continue;
         }
 
-        // Strip rates like "2300/-", "130/-", "120/"
+        // Strip rates like "2300/-", "130/-", "123/-", "120/"
         let workLine = line.replace(/\b\d+\s*\/-?/g, ' ').replace(/\s+/g, ' ').trim();
 
-        // Detect Stop / Party Header (has no quantity unit at the end and matches trader/steel/town keywords)
         const hasItemQtyUnit = /[-–]?\s*\d+\s*(nos|no|pcs|pc|sheets?|box|boxes|case|cases|kattu|கட்டு|rolls?)\b/i.test(workLine);
         const hasDimension = /\b\d+(?:\s+\d+\/\d+)?\s*(?:x|\*|'|ft|feet|mm|lb)\b/i.test(workLine);
         const matchesTownOrTrader = KNOWN_TOWNS.some(t => lower.includes(t)) ||
@@ -964,7 +979,6 @@ Rules:
 
         if (!currentStop) ensureStop('Dispatch Order');
 
-        // Extract Quantity & Unit
         let qty = 1;
         let unit = 'nos';
         const qtyMatch = workLine.match(/[-–]?\s*(\d+)\s*(nos|no|pcs|pc|sheets?|box|boxes|case|cases|kattu|கட்டு|rolls?)\b/i);
@@ -980,7 +994,6 @@ Rules:
           workLine = workLine.replace(qtyMatch[0], ' ').trim();
         }
 
-        // Extract Spec tags (Gauge, Thickness, Thread, Less %)
         const specs = [];
         const gaugeMatch = workLine.match(/\b(\d{2}\s*G)\b/i);
         if (gaugeMatch) {
@@ -988,13 +1001,14 @@ Rules:
           workLine = workLine.replace(gaugeMatch[0], ' ').trim();
         }
 
-        const isAccessoryKeyword = /(screw|கடப்பாறை|crowbar|shovel|hammer|\blb\b|roll|பிளைன்)/i.test(workLine) || unit !== 'nos';
+        const isToolOrScrew = /(screw|கடப்பாறை|crowbar|shovel|hammer|\blb\b)/i.test(workLine);
 
-        // Extract thickness (0.20mm or 25mm/30mm on sheets)
-        const thickMatch = workLine.match(/\b(0\.\d+\s*mm|\d{2}\s*mm)\b/i);
-        if (thickMatch && !isAccessoryKeyword) {
+        // Extract thickness (0.20mm, 0.30, or 25mm/30mm on sheets/rolls)
+        const thickMatch = workLine.match(/\b(0\.\d+(?:\s*mm)?|\d{2}\s*mm)\b/i);
+        if (thickMatch && !isToolOrScrew) {
           let tVal = thickMatch[1].replace(/\s+/g, '').toLowerCase();
           if (!tVal.startsWith('0.')) tVal = '0.' + tVal;
+          if (!tVal.endsWith('mm')) tVal = tVal + 'mm';
           specs.push(tVal);
           workLine = workLine.replace(thickMatch[0], ' ').trim();
         }
@@ -1005,7 +1019,7 @@ Rules:
           workLine = workLine.replace(inlineNoteMatch[0], ' ').trim();
         }
 
-        // Extract Length in Feet
+        // Extract Length/Width in Feet (including leading width like "3 Design" -> 3 ft)
         let lengthFeet = 0;
         const dimMatch = workLine.match(/\b(\d+(?:\s+\d+\/\d+)?)\s*(?:'|ft|feet)?\s*[xX\*]\s*\d+(?:\s+\d+\/\d+)?\s*(?:'|ft|feet)?\b/i);
         if (dimMatch) {
@@ -1016,15 +1030,20 @@ Rules:
           if (ftMatch) {
             lengthFeet = parseFloat(ftMatch[1]);
             workLine = workLine.replace(ftMatch[0], ' ').trim();
+          } else if (unit === 'roll') {
+            const leadingRollWidth = workLine.match(/^(\d+(?:\.\d+)?)\s+(?=[A-Za-z\u0B80-\u0BFF])/);
+            if (leadingRollWidth) {
+              lengthFeet = parseFloat(leadingRollWidth[1]);
+              workLine = workLine.replace(leadingRollWidth[0], ' ').trim();
+            }
           }
         }
 
-        // Clean remaining product name and apply dictionary
         let product = workLine.replace(/^[-–:,\s]+|[-–:,\s]+$/g, '').replace(/\s+/g, ' ').trim();
         product = applyShorthandDictionary(product);
 
         if (!product) {
-          product = lengthFeet > 0 ? 'Roofing Sheet' : 'Hardware Item';
+          product = unit === 'roll' ? 'Coil Roll' : (lengthFeet > 0 ? 'Roofing Sheet' : 'Hardware Item');
         }
 
         const category = (unit !== 'nos' || /(screw|crowbar|கடப்பாறை|shovel|hammer|\blb\b|roll|coil|பிளைன்)/i.test(product))
@@ -1050,7 +1069,12 @@ Rules:
     }
 
     function loadSampleAllSlips() {
-      const sampleText = `ARM Steel Trichy
+      const sampleText = `Golden Steel Madukkur
+123/- 3 Design 0.30 - 2 Roll
+4 Design 0.30 - 2 Roll
+Cash - 1 Roll
+
+ARM Steel Trichy
 வண்டி வரும்
 130/- 12x3 0.20mm - 100 nos
 
@@ -1403,7 +1427,7 @@ Design in whatsapp
       if (!sheetsEl) return;
 
       sheetsEl.textContent = `${t.loadedSheets} / ${t.orderedSheets} Sheets`;
-      subEl.textContent = `${t.loadedRft.toFixed(1).replace(/\.0$/, '')} / ${t.orderedRft.toFixed(1).replace(/\.0$/, '')} rft • ${t.loadedAcc}/${t.orderedAcc} boxes/tools`;
+      subEl.textContent = `${t.loadedRft.toFixed(1).replace(/\.0$/, '')} / ${t.orderedRft.toFixed(1).replace(/\.0$/, '')} rft • ${t.loadedAcc}/${t.orderedAcc} boxes/rolls/tools`;
 
       if (appState.stops.length === 0) {
         pillEl.textContent = 'Empty';
