@@ -1,13 +1,1586 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#0c4a6e" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Ahamad Dispatch" />
-  <meta name="description" content="Offline-first WhatsApp Order Parser, AI Handwritten Slip Reader & Lorry Loading Checklist for Ahamad & Company / Ahamed Agencies, Trichy." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c4a6e'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='26' fill='%23f59e0b'%3EAC%3C/text%3E%3C/svg%3E" />
+  <meta name="apple-mobile-web-app-title" content="Lorry Verifier" />
   <title>Ahamad &amp; Company — Lorry Loading Verifier</title>
-  <!-- Tailwind CSS CDN -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M12 24l20-10 20 10v6l-20-10-20 10v-6zm0 12l20-10 20 10v6l-20-10-20 10v-6z' fill='%23f59e0b'/%3E%3Ccircle cx='48' cy='48' r='10' fill='%2310b981'/%3E%3Cpath d='M44 48l3 3 5-6' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Ahamad %26 Company Lorry Verifier","short_name":"Lorry Verifier","start_url":".","display":"standalone","background_color":"#f1f5f9","theme_color":"#0f172a"}' />
   <script src="https://cdn.tailwindcss.com"></script>
-<!-- ... existing code ... -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 pb-36 min-h-screen">
+
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-3xl mx-auto px-3.5 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-wider">Ahamad &amp; Co</span>
+          <span id="tripDateDisplay" class="text-xs text-slate-300 font-medium truncate"></span>
+        </div>
+        <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate mt-0.5">Lorry Loading Verifier</h1>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="saveBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 px-2 py-1 rounded-lg">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="saveBadgeText">Saved</span>
+        </span>
+        <button type="button" onclick="openHistoryModal()" class="relative bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+          History
+          <span id="historyCountBadge" class="ml-1 bg-amber-500 text-slate-950 text-[10px] font-black px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-3 space-y-4">
+
+    <!-- SECTION 1: DISPATCH & LORRY DETAILS -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">1. Dispatch &amp; Lorry Details</h2>
+        <button type="button" onclick="resetCurrentTrip()" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50">
+          New Trip / Clear
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label for="lorryNo" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Lorry / Vehicle No.</label>
+          <input id="lorryNo" type="text" placeholder="TN 45 BX 1234" oninput="handleMetaChange()"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 font-bold text-sm uppercase focus:bg-white focus:border-amber-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="depotSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Loading Depot</label>
+          <select id="depotSelect" onchange="handleMetaChange()"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 font-bold text-sm focus:bg-white focus:border-amber-500 focus:outline-none">
+            <option value="Varaganery Road Depot">Varaganery Road Depot</option>
+            <option value="Madurai Road (Palakkarai)">Madurai Road (Palakkarai)</option>
+            <option value="Direct Mill / Transshipment">Direct Mill / Transshipment</option>
+          </select>
+        </div>
+        <div>
+          <label for="supervisorSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Loading In-Charge</label>
+          <select id="supervisorSelect" onchange="handleSupervisorSelect()"
+            class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 font-bold text-sm focus:bg-white focus:border-amber-500 focus:outline-none">
+            <option value="Salahudeen">Salahudeen</option>
+            <option value="Hanif">Hanif</option>
+            <option value="Custom">Other / Custom Name</option>
+          </select>
+          <input id="customSupervisorInput" type="text" placeholder="Enter supervisor name" oninput="handleMetaChange()"
+            class="hidden mt-2 w-full h-10 px-3 rounded-xl border border-slate-300 bg-white font-semibold text-sm focus:border-amber-500 focus:outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ORDER INPUT, PHOTO UPLOAD & AI SMART SCAN -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">2. WhatsApp Order or Slip Photo</h2>
+        <button type="button" onclick="toggleAiDictionaryPanel()" class="inline-flex items-center gap-1.5 text-xs font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-xl hover:bg-indigo-100 active:scale-95 transition">
+          <span>AI &amp; Custom Dictionary</span>
+          <span id="aiKeyStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+      </div>
+
+      <!-- COLLAPSIBLE AI KEY & CUSTOM SHORTHAND DICTIONARY -->
+      <div id="aiDictionaryPanel" class="hidden mb-3.5 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="geminiApiKeyInput" class="text-xs font-extrabold text-indigo-950">Gemini Vision API Key (Reads Handwritten English + Tamil Slips)</label>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-indigo-600 underline">Get Free Key</a>
+          </div>
+          <div class="flex gap-2">
+            <input id="geminiApiKeyInput" type="password" placeholder="AIzaSy..." oninput="saveGeminiApiKey()"
+              class="flex-1 h-10 px-3 rounded-lg border border-indigo-300 bg-white text-xs font-mono focus:outline-none focus:border-indigo-600" />
+            <button type="button" onclick="toggleApiKeyVisibility()" class="px-3 h-10 rounded-lg bg-white border border-indigo-300 text-xs font-bold text-slate-700">Show</button>
+          </div>
+          <p class="text-[11px] text-indigo-800/80 mt-1">Stored locally in your browser only. Enables 1-tap <strong>AI Smart Scan</strong> on uploaded slip photos.</p>
+        </div>
+
+        <div class="border-t border-indigo-200 pt-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-indigo-950">Custom Party &amp; Shorthand Rules ("Train Your Parser")</span>
+            <button type="button" onclick="resetDefaultDictionary()" class="text-[11px] font-bold text-indigo-600 hover:underline">Reset Defaults</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-1.5 mb-2">
+            <input id="dictFromInput" type="text" placeholder="Slip text (e.g. கடப்பாறை)" class="sm:col-span-2 h-9 px-2.5 rounded-lg border border-indigo-300 bg-white text-xs font-semibold" />
+            <input id="dictToInput" type="text" placeholder="Standard name (e.g. Crowbar)" class="sm:col-span-2 h-9 px-2.5 rounded-lg border border-indigo-300 bg-white text-xs font-semibold" />
+            <button type="button" onclick="addDictionaryRule()" class="h-9 rounded-lg bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">+ Add Rule</button>
+          </div>
+          <div id="dictionaryChipsList" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- PHOTO UPLOAD & CAMERA ZONE -->
+      <div id="photoDropZone" class="border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-xl p-3 bg-slate-50/80 transition mb-3">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <div class="text-center sm:text-left">
+            <p class="text-xs font-extrabold text-slate-800">Upload Order Slip Photo or WhatsApp Screenshot</p>
+            <p class="text-[11px] text-slate-500">Supports camera, gallery, drag &amp; drop, or Ctrl+V paste</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold active:scale-95 transition">
+              <span>Camera</span>
+              <input id="cameraPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoFiles(this.files)" />
+            </label>
+            <label class="cursor-pointer inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold active:scale-95 transition">
+              <span>Gallery / Screenshot</span>
+              <input id="orderPhotoInput" type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(this.files)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- OCR PROGRESS BAR -->
+        <div id="ocrStatusContainer" class="hidden mt-2.5">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+            <span id="ocrStatusText">Reading image...</span>
+            <span id="ocrProgressPercent">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="ocrProgressBar" class="h-full bg-amber-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- THUMBNAIL STRIP -->
+        <div id="uploadedPhotosGrid" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3 pt-2.5 border-t border-slate-200"></div>
+      </div>
+
+      <!-- RAW TEXTAREA -->
+      <div class="mb-2.5">
+        <div class="flex items-center justify-between mb-1">
+          <label for="rawOrderInput" class="text-[11px] font-bold uppercase text-slate-500">Order Text (Auto-filled from Scan or Paste WhatsApp Message)</label>
+          <button type="button" onclick="clearRawInput()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800">Clear Text</button>
+        </div>
+        <textarea id="rawOrderInput" rows="5" placeholder="Example:&#10;PSB Traders - மணமேல்குடி&#10;2300/- 10' Castle Tile - 7 nos&#10;4000/- 20' Blue - 4 nos&#10;19mm Screw - 2 case"
+          class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 focus:outline-none text-sm font-medium leading-relaxed"></textarea>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button type="button" onclick="parseOrderText(false)" class="sm:col-span-2 h-12 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-sm transition">
+          Build / Update Loading Checklist
+        </button>
+        <button type="button" onclick="loadSampleAllSlips()" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-extrabold text-xs border border-slate-300 transition">
+          Simulate 8 Real Slips
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE LORRY LOADING CHECKLIST -->
+    <section class="space-y-3">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-700">3. Lorry Loading Checklist</h2>
+          <p id="lifoHelperText" class="text-xs text-slate-500 mt-0.5">Tap <strong>+1</strong> or <strong>Load Full</strong> as bundles go onto the lorry.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="lifoToggleBtn" onclick="toggleLifoMode()" class="h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-800 transition">
+            LIFO Bed Order: OFF
+          </button>
+          <button type="button" onclick="openItemModal()" class="h-10 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+            + Add Item
+          </button>
+        </div>
+      </div>
+
+      <!-- EMPTY STATE -->
+      <div id="emptyChecklistState" class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+        <p class="text-sm font-extrabold text-slate-700">No items in loading checklist yet</p>
+        <p class="text-xs text-slate-500 mt-1">Paste a WhatsApp order, upload a slip photo, or tap <strong>Simulate 8 Real Slips</strong> above.</p>
+      </div>
+
+      <!-- STOPS CONTAINER -->
+      <div id="stopsContainer" class="space-y-3.5"></div>
+    </section>
+
+  </main>
+
+  <!-- STICKY BOTTOM VERIFICATION BAR -->
+  <div class="fixed bottom-0 inset-x-0 bg-slate-950 text-white border-t border-slate-800 z-30 shadow-2xl no-print">
+    <div class="max-w-3xl mx-auto px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="summarySheetsBadge" class="text-sm sm:text-base font-black text-amber-400">0 / 0 Sheets</span>
+          <span id="summaryStatusPill" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Empty</span>
+        </div>
+        <p id="summarySubline" class="text-[11px] text-slate-400 truncate mt-0.5">0 rft • 0 boxes/rolls/tools</p>
+      </div>
+      <button type="button" onclick="openWhatsAppModal()" class="shrink-0 h-11 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition">
+        Verify &amp; WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT ITEM MODAL -->
+  <div id="itemModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="itemModalTitle" class="text-base font-black text-slate-900">Add Loading Item</h3>
+        <button type="button" onclick="closeModal('itemModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="editStopIndex" />
+      <input type="hidden" id="editItemIndex" />
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Unloading Stop / Party</label>
+        <input id="modalStopInput" type="text" placeholder="e.g. PSB Traders - Manamelkudi" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Product / Sheet Profile</label>
+        <input id="modalProductInput" type="text" placeholder="e.g. Tata Durashine Blue / 19mm Screw" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Length (ft)</label>
+          <input id="modalLengthInput" type="number" step="0.25" min="0" placeholder="12" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Ordered Qty</label>
+          <input id="modalQtyInput" type="number" min="1" value="1" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Unit</label>
+          <select id="modalUnitInput" class="w-full h-10 px-2 rounded-xl border border-slate-300 text-sm font-bold bg-white">
+            <option value="nos">nos (sheets)</option>
+            <option value="box">box</option>
+            <option value="case">case</option>
+            <option value="kattu">kattu (கட்டு)</option>
+            <option value="roll">roll</option>
+            <option value="pcs">pcs</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Spec / Thickness / Note (Optional)</label>
+        <input id="modalNoteInput" type="text" placeholder="e.g. 0.20mm / Half Thread / Less 60%" class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm font-semibold" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeModal('itemModal')" class="flex-1 h-11 rounded-xl bg-slate-100 font-bold text-sm text-slate-700">Cancel</button>
+        <button type="button" onclick="saveItemFromModal()" class="flex-1 h-11 rounded-xl bg-amber-500 font-black text-sm text-slate-950">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP DISPATCH REPORT MODAL -->
+  <div id="whatsappModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">Gatekeeper Verification &amp; WhatsApp Report</h3>
+        <button type="button" onclick="closeModal('whatsappModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <div id="gatekeeperAlertBox" class="p-3 rounded-xl text-xs font-bold"></div>
+      <textarea id="whatsappReportOutput" rows="10" readonly class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs leading-relaxed"></textarea>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="copyReportBtn" onclick="copyWhatsAppReport()" class="h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm">
+          Copy Text
+        </button>
+        <a id="shareWhatsAppLink" href="#" target="_blank" rel="noopener noreferrer" onclick="saveSnapshotToHistory()"
+          class="h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center">
+          Open WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIP LIGHTBOX VIEWER MODAL -->
+  <div id="lightboxModal" class="hidden fixed inset-0 bg-slate-950/90 z-50 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-900 text-white">
+      <span id="lightboxTitle" class="text-xs font-bold truncate">Order Slip</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="rotateLightboxImage()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold">Rotate 90°</button>
+        <button type="button" onclick="scanLightboxPhotoWithAi()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-xs font-extrabold">AI Smart Scan</button>
+        <button type="button" onclick="closeModal('lightboxModal')" class="w-8 h-8 rounded-full bg-slate-800 font-bold">✕</button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-auto flex items-center justify-center p-4">
+      <img id="lightboxImg" src="" alt="Order Slip" class="max-w-full max-h-full object-contain transition-transform duration-200 rounded-lg" />
+    </div>
+  </div>
+
+  <!-- TRIP HISTORY MODAL -->
+  <div id="historyModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-900">Saved Dispatch History</h3>
+        <button type="button" onclick="closeModal('historyModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <div id="historyListContainer" class="flex-1 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ahamad_lorry_verifier_v3';
+    const HISTORY_KEY = 'ahamad_lorry_history_v3';
+    const AI_KEY_STORAGE = 'ahamad_gemini_api_key';
+    const DICT_STORAGE_KEY = 'ahamad_custom_dictionary_v1';
+
+    const DEFAULT_DICTIONARY = [
+      { from: 'கடப்பாறை', to: 'Crowbar (Kadaparai)' },
+      { from: 'கட்டு', to: 'kattu' },
+      { from: 'சிப்பம்', to: 'Bundle (Sippam)' },
+      { from: 'பிளைன்', to: 'Plain Coil Sheet' },
+      { from: 'வண்டி வரும்', to: 'Lorry Coming' },
+      { from: 'மணமேல்குடி', to: 'Manamelkudi' },
+      { from: 'தளவாய்', to: 'Thalavai' },
+      { from: 'பெரம்பலூர்', to: 'Perambalur' },
+      { from: 'சாரா ஸ்டீல்', to: 'Sara Steel' },
+      { from: 'castle tile', to: 'Castle Tile Sheet' },
+      { from: 'sky blue', to: 'Tata Durashine Sky Blue' },
+      { from: 'blue', to: 'Tata Durashine Blue' }
+    ];
+
+    let appState = {
+      lorryNo: '',
+      depot: 'Varaganery Road Depot',
+      supervisor: 'Salahudeen',
+      customSupervisor: '',
+      rawOrderText: '',
+      lifoMode: false,
+      stops: [],
+      photos: []
+    };
+
+    let customDictionary = [];
+    let activeLightboxIndex = -1;
+    let lightboxRotation = 0;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateDateDisplay();
+      loadDictionary();
+      loadAiKey();
+      loadFromStorage();
+      setupDragDropAndPaste();
+      renderPhotosGrid();
+      renderChecklist();
+      updateBottomSummaryBar();
+      updateHistoryCountBadge();
+    });
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function updateDateDisplay() {
+      const el = document.getElementById('tripDateDisplay');
+      if (!el) return;
+      const now = new Date();
+      el.textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function flashSavedBadge(label = 'Saved') {
+      const badge = document.getElementById('saveBadgeText');
+      if (badge) badge.textContent = label;
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        flashSavedBadge('Saved');
+      } catch (err) {
+        if (appState.photos.length > 0) {
+          appState.photos = appState.photos.slice(-2);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            flashSavedBadge('Saved (Trimmed old photos)');
+          } catch (e2) {
+            flashSavedBadge('Storage Full');
+          }
+        }
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          appState = {
+            lorryNo: parsed.lorryNo || '',
+            depot: parsed.depot || 'Varaganery Road Depot',
+            supervisor: parsed.supervisor || 'Salahudeen',
+            customSupervisor: parsed.customSupervisor || '',
+            rawOrderText: parsed.rawOrderText || '',
+            lifoMode: Boolean(parsed.lifoMode),
+            stops: Array.isArray(parsed.stops) ? parsed.stops : [],
+            photos: Array.isArray(parsed.photos) ? parsed.photos : []
+          };
+        }
+      } catch (err) {
+        console.warn('Storage load skipped:', err);
+      }
+
+      document.getElementById('lorryNo').value = appState.lorryNo;
+      document.getElementById('depotSelect').value = appState.depot;
+      document.getElementById('supervisorSelect').value = appState.supervisor;
+      const customSupInput = document.getElementById('customSupervisorInput');
+      customSupInput.value = appState.customSupervisor;
+      customSupInput.classList.toggle('hidden', appState.supervisor !== 'Custom');
+      document.getElementById('rawOrderInput').value = appState.rawOrderText;
+      updateLifoButtonUi();
+    }
+
+    function handleMetaChange() {
+      appState.lorryNo = document.getElementById('lorryNo').value.trim().toUpperCase();
+      appState.depot = document.getElementById('depotSelect').value;
+      appState.customSupervisor = document.getElementById('customSupervisorInput').value.trim();
+      saveToStorage();
+    }
+
+    function handleSupervisorSelect() {
+      const val = document.getElementById('supervisorSelect').value;
+      appState.supervisor = val;
+      const customInput = document.getElementById('customSupervisorInput');
+      customInput.classList.toggle('hidden', val !== 'Custom');
+      saveToStorage();
+    }
+
+    function getActiveSupervisorName() {
+      return appState.supervisor === 'Custom'
+        ? (appState.customSupervisor || 'Supervisor')
+        : appState.supervisor;
+    }
+
+    function clearRawInput() {
+      document.getElementById('rawOrderInput').value = '';
+      appState.rawOrderText = '';
+      saveToStorage();
+    }
+
+    function resetCurrentTrip() {
+      if (!confirm('Start a fresh trip? Current checklist and photos will be cleared (saved history remains safe).')) return;
+      appState.lorryNo = '';
+      appState.rawOrderText = '';
+      appState.stops = [];
+      appState.photos = [];
+      document.getElementById('lorryNo').value = '';
+      document.getElementById('rawOrderInput').value = '';
+      saveToStorage();
+      renderPhotosGrid();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    /* ================= AI & CUSTOM DICTIONARY ================= */
+    function toggleAiDictionaryPanel() {
+      document.getElementById('aiDictionaryPanel').classList.toggle('hidden');
+    }
+
+    function loadAiKey() {
+      const key = localStorage.getItem(AI_KEY_STORAGE) || '';
+      document.getElementById('geminiApiKeyInput').value = key;
+      updateAiDot(Boolean(key.trim()));
+    }
+
+    function saveGeminiApiKey() {
+      const key = document.getElementById('geminiApiKeyInput').value.trim();
+      localStorage.setItem(AI_KEY_STORAGE, key);
+      updateAiDot(Boolean(key));
+    }
+
+    function updateAiDot(hasKey) {
+      const dot = document.getElementById('aiKeyStatusDot');
+      if (!dot) return;
+      dot.className = hasKey
+        ? 'w-2 h-2 rounded-full bg-emerald-500'
+        : 'w-2 h-2 rounded-full bg-slate-400';
+    }
+
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById('geminiApiKeyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function loadDictionary() {
+      try {
+        const raw = localStorage.getItem(DICT_STORAGE_KEY);
+        customDictionary = raw ? JSON.parse(raw) : [...DEFAULT_DICTIONARY];
+      } catch (e) {
+        customDictionary = [...DEFAULT_DICTIONARY];
+      }
+      renderDictionaryChips();
+    }
+
+    function saveDictionary() {
+      localStorage.setItem(DICT_STORAGE_KEY, JSON.stringify(customDictionary));
+      renderDictionaryChips();
+    }
+
+    function addDictionaryRule() {
+      const from = document.getElementById('dictFromInput').value.trim();
+      const to = document.getElementById('dictToInput').value.trim();
+      if (!from || !to) return;
+      customDictionary.unshift({ from, to });
+      document.getElementById('dictFromInput').value = '';
+      document.getElementById('dictToInput').value = '';
+      saveDictionary();
+    }
+
+    function removeDictionaryRule(idx) {
+      customDictionary.splice(idx, 1);
+      saveDictionary();
+    }
+
+    function resetDefaultDictionary() {
+      customDictionary = [...DEFAULT_DICTIONARY];
+      saveDictionary();
+    }
+
+    function renderDictionaryChips() {
+      const box = document.getElementById('dictionaryChipsList');
+      if (!box) return;
+      box.innerHTML = customDictionary.map((rule, idx) => `
+        <span class="inline-flex items-center gap-1 bg-white border border-indigo-200 text-indigo-950 text-[11px] font-bold px-2 py-0.5 rounded-full">
+          <span>${escapeHtml(rule.from)} → ${escapeHtml(rule.to)}</span>
+          <button type="button" onclick="removeDictionaryRule(${idx})" class="text-rose-500 font-black ml-0.5">×</button>
+        </span>
+      `).join('');
+    }
+
+    /* ================= PHOTO UPLOAD, COMPRESSION & GEMINI VISION ================= */
+    function setupDragDropAndPaste() {
+      const zone = document.getElementById('photoDropZone');
+      if (zone) {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('border-amber-500', 'bg-amber-50/40');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('border-amber-500', 'bg-amber-50/40');
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('border-amber-500', 'bg-amber-50/40');
+          if (e.dataTransfer && e.dataTransfer.files) handlePhotoFiles(e.dataTransfer.files);
+        });
+      }
+
+      document.addEventListener('paste', (e) => {
+        if (!e.clipboardData || !e.clipboardData.items) return;
+        const imageFiles = [];
+        for (const item of e.clipboardData.items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) imageFiles.push(file);
+          }
+        }
+        if (imageFiles.length > 0) handlePhotoFiles(imageFiles);
+      });
+    }
+
+    function compressImageToDataUrl(file, maxWidth = 950, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      const hasApiKey = Boolean((localStorage.getItem(AI_KEY_STORAGE) || '').trim());
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const dataUrl = await compressImageToDataUrl(file);
+          const photoObj = {
+            id: 'ph_' + Date.now() + '_' + i,
+            name: file.name || `Slip ${appState.photos.length + 1}`,
+            dataUrl,
+            scanned: false
+          };
+          appState.photos.push(photoObj);
+          saveToStorage();
+          renderPhotosGrid();
+
+          const newIdx = appState.photos.length - 1;
+          if (hasApiKey) {
+            await scanPhotoWithGeminiAi(newIdx);
+          } else {
+            await runOfflineTesseractOcr(dataUrl, photoObj.name);
+          }
+        } catch (err) {
+          console.error('Photo processing failed:', err);
+        }
+      }
+    }
+
+    function renderPhotosGrid() {
+      const grid = document.getElementById('uploadedPhotosGrid');
+      if (!grid) return;
+      if (appState.photos.length === 0) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+      grid.classList.remove('hidden');
+      grid.innerHTML = appState.photos.map((ph, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-white shadow-xs">
+          <img src="${ph.dataUrl}" alt="${escapeHtml(ph.name)}" onclick="openLightbox(${idx})"
+            class="w-full h-24 object-cover cursor-pointer" />
+          <div class="p-1.5 flex items-center justify-between gap-1 bg-slate-900 text-white">
+            <button type="button" onclick="scanPhotoWithGeminiAi(${idx})" class="text-[10px] font-extrabold bg-indigo-500 hover:bg-indigo-400 text-white px-1.5 py-0.5 rounded">
+              AI Scan
+            </button>
+            <button type="button" onclick="removePhoto(${idx})" class="text-[10px] font-bold text-rose-300 hover:text-rose-200 px-1">
+              Del
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function removePhoto(idx) {
+      appState.photos.splice(idx, 1);
+      saveToStorage();
+      renderPhotosGrid();
+    }
+
+    function openLightbox(idx) {
+      const ph = appState.photos[idx];
+      if (!ph) return;
+      activeLightboxIndex = idx;
+      lightboxRotation = 0;
+      document.getElementById('lightboxTitle').textContent = ph.name;
+      const img = document.getElementById('lightboxImg');
+      img.src = ph.dataUrl;
+      img.style.transform = 'rotate(0deg)';
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function rotateLightboxImage() {
+      lightboxRotation = (lightboxRotation + 90) % 360;
+      document.getElementById('lightboxImg').style.transform = `rotate(${lightboxRotation}deg)`;
+    }
+
+    function scanLightboxPhotoWithAi() {
+      if (activeLightboxIndex >= 0) {
+        closeModal('lightboxModal');
+        scanPhotoWithGeminiAi(activeLightboxIndex);
+      }
+    }
+
+    async function runOfflineTesseractOcr(dataUrl, label) {
+      if (typeof Tesseract === 'undefined') return;
+      const box = document.getElementById('ocrStatusContainer');
+      const txt = document.getElementById('ocrStatusText');
+      const pct = document.getElementById('ocrProgressPercent');
+      const bar = document.getElementById('ocrProgressBar');
+      box.classList.remove('hidden');
+      txt.textContent = `Offline OCR scanning ${label}...`;
+
+      try {
+        const result = await Tesseract.recognize(dataUrl, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const p = Math.round((m.progress || 0) * 100);
+              pct.textContent = p + '%';
+              bar.style.width = p + '%';
+            }
+          }
+        });
+        const cleanText = (result.data.text || '').trim();
+        if (cleanText) {
+          const inp = document.getElementById('rawOrderInput');
+          inp.value = (inp.value ? inp.value + '\n\n' : '') + cleanText;
+          appState.rawOrderText = inp.value;
+          saveToStorage();
+          parseOrderText(false);
+        }
+      } catch (err) {
+        console.warn('Offline OCR failed:', err);
+      } finally {
+        setTimeout(() => box.classList.add('hidden'), 1200);
+      }
+    }
+
+    async function scanPhotoWithGeminiAi(photoIdx) {
+      const apiKey = (localStorage.getItem(AI_KEY_STORAGE) || '').trim();
+      if (!apiKey) {
+        document.getElementById('aiDictionaryPanel').classList.remove('hidden');
+        document.getElementById('geminiApiKeyInput').focus();
+        alert('Enter your free Google AI Studio Gemini API Key first to use AI Smart Scan on handwritten Tamil + English slips.');
+        return;
+      }
+
+      const photo = appState.photos[photoIdx];
+      if (!photo) return;
+
+      const box = document.getElementById('ocrStatusContainer');
+      const txt = document.getElementById('ocrStatusText');
+      const pct = document.getElementById('ocrProgressPercent');
+      const bar = document.getElementById('ocrProgressBar');
+      box.classList.remove('hidden');
+      txt.textContent = 'Gemini Vision reading handwritten English & Tamil slip...';
+      pct.textContent = '65%';
+      bar.style.width = '65%';
+
+      const base64Data = photo.dataUrl.split(',')[1];
+      const dictHints = customDictionary.map(d => `${d.from} => ${d.to}`).join(', ');
+
+      const prompt = `You are an order parser for Ahamad & Company (roofing sheets, screws, crowbars, shovels, hammers in Trichy, Tamil Nadu).
+Extract the customer/party name, unloading town/destination, transport notes (e.g., "வண்டி வரும்" / "Lorry Coming", "2 சிப்பம்", "Design in whatsapp"), and every line item from this dispatch order slip.
+Rules:
+1. Ignore rate/price numbers like "130/-", "110/-", "2300/-", "4000/-", "3400/-", "120/-", "123/-", "124". Do NOT treat prices as quantities.
+2. If a quantity is crossed out and corrected (e.g. "7 nos" crossed out and "4 nos" written next to it), extract ONLY the final corrected quantity (4).
+3. Parse dimensions like "12x3 0.20mm" -> lengthFeet: 12, spec: "0.20mm". Parse "24G 8 1/4 x 3 1/4" -> lengthFeet: 8.25, spec: "24G". Parse "8x3 30mm" on sheets -> lengthFeet: 8, spec: "0.30mm".
+4. Preserve exact units: "nos", "box", "case", "kattu" (for கட்டு), "roll", or "pcs".
+5. Classify category: "sheet" for roofing sheets (Durashine, Shaktee, Kosh, Castle Tile, GC/GP sheets, Blue/Sky Blue sheets) and "accessory" for screws, crowbars (கடப்பாறை), shovels, hammers (1 LB - 12 LB), and plain rolls (பிளைன் Roll).
+6. Apply these custom dictionary mappings if matched: ${dictHints}`;
+
+      const responseSchema = {
+        type: 'OBJECT',
+        properties: {
+          stopTitle: { type: 'STRING' },
+          destination: { type: 'STRING' },
+          stopNote: { type: 'STRING' },
+          items: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                product: { type: 'STRING' },
+                lengthFeet: { type: 'NUMBER' },
+                qty: { type: 'INTEGER' },
+                unit: { type: 'STRING' },
+                category: { type: 'STRING' },
+                spec: { type: 'STRING' }
+              },
+              required: ['product', 'lengthFeet', 'qty', 'unit', 'category', 'spec']
+            }
+          }
+        },
+        required: ['stopTitle', 'destination', 'stopNote', 'items']
+      };
+
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let extracted = null;
+      let lastError = '';
+
+      for (const modelName of modelsToTry) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: prompt },
+                  { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+                ]
+              }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json',
+                responseSchema
+              }
+            })
+          });
+
+          if (!resp.ok) {
+            const errBody = await resp.text();
+            lastError = `${modelName} HTTP ${resp.status}: ${errBody.slice(0, 140)}`;
+            continue;
+          }
+
+          const data = await resp.json();
+          const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawJsonText) {
+            extracted = JSON.parse(rawJsonText);
+            break;
+          }
+        } catch (err) {
+          lastError = err.message || String(err);
+        }
+      }
+
+      if (!extracted || !Array.isArray(extracted.items)) {
+        box.classList.add('hidden');
+        alert('AI Smart Scan could not read the image.\nDetails: ' + lastError);
+        return;
+      }
+
+      pct.textContent = '100%';
+      bar.style.width = '100%';
+      txt.textContent = 'Extracted ' + extracted.items.length + ' items!';
+
+      const headerTitle = extracted.destination && !extracted.stopTitle.toLowerCase().includes(extracted.destination.toLowerCase())
+        ? `${extracted.stopTitle} - ${extracted.destination}`
+        : (extracted.stopTitle || extracted.destination || 'Scanned Order');
+
+      const newStop = {
+        id: 'stop_' + Date.now(),
+        title: headerTitle,
+        note: extracted.stopNote || '',
+        items: extracted.items.map((it, idx) => ({
+          id: 'item_' + Date.now() + '_' + idx,
+          product: it.product || 'Roofing Item',
+          lengthFeet: Number(it.lengthFeet) || 0,
+          qty: Math.max(1, parseInt(it.qty, 10) || 1),
+          loadedQty: 0,
+          unit: (it.unit || 'nos').toLowerCase(),
+          category: it.category === 'accessory' ? 'accessory' : 'sheet',
+          spec: it.spec || ''
+        }))
+      };
+
+      appState.stops.push(newStop);
+      photo.scanned = true;
+      saveToStorage();
+      renderPhotosGrid();
+      renderChecklist();
+      updateBottomSummaryBar();
+      setTimeout(() => box.classList.add('hidden'), 1200);
+    }
+
+    /* ================= OFFLINE RULE-BASED PARSER (ALL 8 SLIP FORMATS) ================= */
+    const KNOWN_TOWNS = [
+      'manamelkudi', 'மணமேல்குடி', 'pudukkottai', 'virudhachalam', 'trichy', 'tiruchirappalli',
+      'salem', 'selam', 'ariyalur', 'karaikal', 'tanjore', 'thanjavur', 'perambalur', 'பெரம்பலூர்',
+      'thalavai', 'தளவாய்', 'pattukkottai', 'aranthangi', 'lalgudi', 'musiri', 'thuraiyur'
+    ];
+
+    function applyShorthandDictionary(text) {
+      let out = text;
+      for (const rule of customDictionary) {
+        if (!rule.from) continue;
+        const escaped = rule.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rx = new RegExp(escaped, 'gi');
+        out = out.replace(rx, rule.to);
+      }
+      return out;
+    }
+
+    function parseFractionOrNumber(str) {
+      const mixed = str.match(/(\d+)\s+(\d+)\s*\/\s*(\d+)/);
+      if (mixed) return parseFloat(mixed[1]) + (parseFloat(mixed[2]) / parseFloat(mixed[3]));
+      return parseFloat(str) || 0;
+    }
+
+    function parseOrderText(appendMode = false) {
+      const rawText = document.getElementById('rawOrderInput').value || '';
+      appState.rawOrderText = rawText;
+
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) {
+        if (!appendMode) appState.stops = [];
+        saveToStorage();
+        renderChecklist();
+        updateBottomSummaryBar();
+        return;
+      }
+
+      const parsedStops = appendMode ? [...appState.stops] : [];
+      let currentStop = null;
+
+      const ensureStop = (title = 'General Dispatch Stop', note = '') => {
+        currentStop = {
+          id: 'stop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title,
+          note,
+          items: []
+        };
+        parsedStops.push(currentStop);
+      };
+
+      for (let rawLine of lines) {
+        // Strip WhatsApp [date, time] sender: prefix if present
+        let line = rawLine.replace(/^\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\]?\s*[^:]+:\s*/i, '').trim();
+        if (!line) continue;
+
+        const lower = line.toLowerCase();
+
+        // Check standalone note lines (வண்டி வரும், 2 சிப்பம், Design in whatsapp, Less 60%, no less)
+        if (/^(வண்டி\s*வரும்|lorry\s*coming|2\s*சிப்பம்|\d+\s*சிப்பம்|design\s*in\s*whatsapp)/i.test(line)) {
+          if (!currentStop) ensureStop('Dispatch Order');
+          currentStop.note = currentStop.note ? `${currentStop.note} • ${line}` : line;
+          continue;
+        }
+
+        if (/^\(?\s*(less\s*\d+%|no\s*less|half\s*thread)\s*\)?$/i.test(line)) {
+          if (currentStop && currentStop.items.length > 0) {
+            const lastItem = currentStop.items[currentStop.items.length - 1];
+            const cleanTag = line.replace(/[()]/g, '').trim();
+            lastItem.spec = lastItem.spec ? `${lastItem.spec} • ${cleanTag}` : cleanTag;
+          }
+          continue;
+        }
+
+        // Strip rates like "2300/-", "130/-", "120/"
+        let workLine = line.replace(/\b\d+\s*\/-?/g, ' ').replace(/\s+/g, ' ').trim();
+
+        // Detect Stop / Party Header (has no quantity unit at the end and matches trader/steel/town keywords)
+        const hasItemQtyUnit = /[-–]?\s*\d+\s*(nos|no|pcs|pc|sheets?|box|boxes|case|cases|kattu|கட்டு|rolls?)\b/i.test(workLine);
+        const hasDimension = /\b\d+(?:\s+\d+\/\d+)?\s*(?:x|\*|'|ft|feet|mm|lb)\b/i.test(workLine);
+        const matchesTownOrTrader = KNOWN_TOWNS.some(t => lower.includes(t)) ||
+          /\b(traders|tds|agencies|steel|steels|hardware|roofing|enterprises|ஸ்டீல்)\b/i.test(workLine);
+
+        if (!hasItemQtyUnit && !hasDimension && (matchesTownOrTrader || !currentStop)) {
+          ensureStop(workLine);
+          continue;
+        }
+
+        if (!currentStop) ensureStop('Dispatch Order');
+
+        // Extract Quantity & Unit
+        let qty = 1;
+        let unit = 'nos';
+        const qtyMatch = workLine.match(/[-–]?\s*(\d+)\s*(nos|no|pcs|pc|sheets?|box|boxes|case|cases|kattu|கட்டு|rolls?)\b/i);
+        if (qtyMatch) {
+          qty = Math.max(1, parseInt(qtyMatch[1], 10));
+          const rawU = qtyMatch[2].toLowerCase();
+          if (rawU.startsWith('box')) unit = 'box';
+          else if (rawU.startsWith('case')) unit = 'case';
+          else if (rawU === 'kattu' || rawU === 'கட்டு') unit = 'kattu';
+          else if (rawU.startsWith('roll')) unit = 'roll';
+          else if (rawU.startsWith('pc')) unit = 'pcs';
+          else unit = 'nos';
+          workLine = workLine.replace(qtyMatch[0], ' ').trim();
+        }
+
+        // Extract Spec tags (Gauge, Thickness, Thread, Less %)
+        const specs = [];
+        const gaugeMatch = workLine.match(/\b(\d{2}\s*G)\b/i);
+        if (gaugeMatch) {
+          specs.push(gaugeMatch[1].replace(/\s+/g, '').toUpperCase());
+          workLine = workLine.replace(gaugeMatch[0], ' ').trim();
+        }
+
+        const isAccessoryKeyword = /(screw|கடப்பாறை|crowbar|shovel|hammer|\blb\b|roll|பிளைன்)/i.test(workLine) || unit !== 'nos';
+
+        // Extract thickness (0.20mm or 25mm/30mm on sheets)
+        const thickMatch = workLine.match(/\b(0\.\d+\s*mm|\d{2}\s*mm)\b/i);
+        if (thickMatch && !isAccessoryKeyword) {
+          let tVal = thickMatch[1].replace(/\s+/g, '').toLowerCase();
+          if (!tVal.startsWith('0.')) tVal = '0.' + tVal;
+          specs.push(tVal);
+          workLine = workLine.replace(thickMatch[0], ' ').trim();
+        }
+
+        const inlineNoteMatch = workLine.match(/\(([^)]+)\)/);
+        if (inlineNoteMatch && !/\d+\s*(?:ft|feet)/i.test(inlineNoteMatch[1])) {
+          specs.push(inlineNoteMatch[1].trim());
+          workLine = workLine.replace(inlineNoteMatch[0], ' ').trim();
+        }
+
+        // Extract Length in Feet
+        let lengthFeet = 0;
+        const dimMatch = workLine.match(/\b(\d+(?:\s+\d+\/\d+)?)\s*(?:'|ft|feet)?\s*[xX\*]\s*\d+(?:\s+\d+\/\d+)?\s*(?:'|ft|feet)?\b/i);
+        if (dimMatch) {
+          lengthFeet = parseFractionOrNumber(dimMatch[1]);
+          workLine = workLine.replace(dimMatch[0], ' ').trim();
+        } else {
+          const ftMatch = workLine.match(/\b(\d+(?:\.\d+)?)\s*(?:'|ft|feet)\b/i);
+          if (ftMatch) {
+            lengthFeet = parseFloat(ftMatch[1]);
+            workLine = workLine.replace(ftMatch[0], ' ').trim();
+          }
+        }
+
+        // Clean remaining product name and apply dictionary
+        let product = workLine.replace(/^[-–:,\s]+|[-–:,\s]+$/g, '').replace(/\s+/g, ' ').trim();
+        product = applyShorthandDictionary(product);
+
+        if (!product) {
+          product = lengthFeet > 0 ? 'Roofing Sheet' : 'Hardware Item';
+        }
+
+        const category = (unit !== 'nos' || /(screw|crowbar|கடப்பாறை|shovel|hammer|\blb\b|roll|coil|பிளைன்)/i.test(product))
+          ? 'accessory'
+          : 'sheet';
+
+        currentStop.items.push({
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          product,
+          lengthFeet,
+          qty,
+          loadedQty: 0,
+          unit,
+          category,
+          spec: specs.join(' • ')
+        });
+      }
+
+      appState.stops = parsedStops.filter(s => s.items.length > 0 || s.title);
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    function loadSampleAllSlips() {
+      const sampleText = `ARM Steel Trichy
+வண்டி வரும்
+130/- 12x3 0.20mm - 100 nos
+
+Rasi Steel Traders Trichy - தளவாய் பெரம்பலூர்
+110/- 24G 8 1/4 x 3 1/4 - 10 nos
+
+PSB Traders - மணமேல்குடி
+2300/- 10' Castle Tile - 7 nos
+4000/- 20' Blue - 4 nos
+3400/- 17' Blue - 7 nos
+
+Premium Traders Salem
+வண்டி வரும்
+19mm Screw - 2 case
+25mm Screw - 15 case
+55mm Screw (Half Thread) - 15 case
+75mm Screw - 2 case
+Less 60%
+29mm கடப்பாறை (4 ft) - 2 கட்டு
+
+R.T. Agencies Ariyalur
+2 சிப்பம்
+Square Shovel PVC - 1 கட்டு
+Square Lightweight Wood Shovel - 1 கட்டு
+22mm கடப்பாறை - 1 கட்டு
+32mm கடப்பாறை - 1 கட்டு
+1 LB Hammer - 10 nos
+2 LB Hammer - 1 box
+8 LB Hammer - 1 box
+12 LB Hammer - 1 box
+
+சாரா ஸ்டீல் - Tanjore
+120/- 8x3 30mm - 20 nos
+120/- 10x3 30mm - 20 nos
+120/- 12x3 30mm - 20 nos
+123/- 10x3 25mm - 20 nos
+
+Karaikal Steel - Karaikal
+Design in whatsapp
+124 4' பிளைன் - 4 Roll
+124 3' பிளைன் - 3 Roll
+120/- 3' 0.30mm Sky Blue - 1 Roll`;
+
+      document.getElementById('lorryNo').value = 'TN 45 BX 4821';
+      appState.lorryNo = 'TN 45 BX 4821';
+      document.getElementById('rawOrderInput').value = sampleText;
+      parseOrderText(false);
+    }
+
+    /* ================= CHECKLIST RENDER & INTERACTIONS ================= */
+    function toggleLifoMode() {
+      appState.lifoMode = !appState.lifoMode;
+      saveToStorage();
+      updateLifoButtonUi();
+      renderChecklist();
+    }
+
+    function updateLifoButtonUi() {
+      const btn = document.getElementById('lifoToggleBtn');
+      const helper = document.getElementById('lifoHelperText');
+      if (!btn) return;
+      if (appState.lifoMode) {
+        btn.textContent = 'LIFO Bed Order: ON';
+        btn.className = 'h-10 px-3 rounded-xl border border-amber-500 bg-amber-500 text-slate-950 text-xs font-black transition';
+        helper.innerHTML = '<strong>LIFO Active:</strong> Bottom of list = Load FIRST (bottom of lorry bed).';
+      } else {
+        btn.textContent = 'LIFO Bed Order: OFF';
+        btn.className = 'h-10 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-800 transition';
+        helper.innerHTML = 'Tap <strong>+1</strong> or <strong>Load Full</strong> as bundles go onto the lorry.';
+      }
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('stopsContainer');
+      const emptyState = document.getElementById('emptyChecklistState');
+      if (!container || !emptyState) return;
+
+      if (appState.stops.length === 0) {
+        emptyState.classList.remove('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      const indexedStops = appState.stops.map((stop, originalIdx) => ({ stop, originalIdx }));
+      const displayStops = appState.lifoMode ? [...indexedStops].reverse() : indexedStops;
+
+      container.innerHTML = displayStops.map(({ stop, originalIdx }, displayPos) => {
+        const stopOrdered = stop.items.reduce((acc, it) => acc + it.qty, 0);
+        const stopLoaded = stop.items.reduce((acc, it) => acc + it.loadedQty, 0);
+        const isStopComplete = stopOrdered > 0 && stopLoaded === stopOrdered;
+        const bedTag = appState.lifoMode
+          ? `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">Bed Layer #${displayPos + 1} ${displayPos === 0 ? '(Load First)' : ''}</span>`
+          : `<span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Stop #${originalIdx + 1}</span>`;
+
+        const itemsHtml = stop.items.map((item, itemIdx) => {
+          const isDone = item.loadedQty === item.qty;
+          const isOver = item.loadedQty > item.qty;
+          const cardBorder = isOver
+            ? 'border-rose-400 bg-rose-50/50'
+            : isDone
+              ? 'border-emerald-400 bg-emerald-50/50'
+              : 'border-slate-200 bg-white';
+
+          const lengthBadge = item.lengthFeet > 0
+            ? `<span class="inline-block bg-slate-900 text-white text-xs font-black px-2 py-0.5 rounded-md">${item.lengthFeet} ft</span>`
+            : '';
+          const specBadge = item.spec
+            ? `<span class="inline-block bg-amber-100 text-amber-900 text-[11px] font-bold px-2 py-0.5 rounded-md">${escapeHtml(item.spec)}</span>`
+            : '';
+
+          return `
+            <div class="p-3 rounded-xl border ${cardBorder} transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    ${lengthBadge}
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.product)}</span>
+                    ${specBadge}
+                  </div>
+                  <p class="text-xs font-bold text-slate-500">
+                    Ordered: <span class="text-slate-900 font-black">${item.qty} ${escapeHtml(item.unit)}</span>
+                    ${item.category === 'sheet' && item.lengthFeet > 0 ? ` • ${(item.qty * item.lengthFeet).toFixed(1).replace(/\.0$/, '')} rft` : ''}
+                  </p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openItemModal(${originalIdx}, ${itemIdx})" class="text-[11px] font-bold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg bg-slate-100">
+                    Edit
+                  </button>
+                  <button type="button" onclick="deleteItem(${originalIdx}, ${itemIdx})" class="text-[11px] font-bold text-rose-500 hover:text-rose-700 px-2 py-1 rounded-lg bg-rose-50">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustLoadedQty(${originalIdx}, ${itemIdx}, -1)"
+                    class="w-11 h-11 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-95 font-black text-lg text-slate-900">−</button>
+                  <div class="min-w-[4.5rem] text-center">
+                    <span class="text-base font-black ${isOver ? 'text-rose-600' : isDone ? 'text-emerald-700' : 'text-slate-900'}">${item.loadedQty}</span>
+                    <span class="text-xs font-bold text-slate-400"> / ${item.qty}</span>
+                  </div>
+                  <button type="button" onclick="adjustLoadedQty(${originalIdx}, ${itemIdx}, 1)"
+                    class="w-11 h-11 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 font-black text-lg text-white">+</button>
+                </div>
+
+                <button type="button" onclick="toggleFullLoaded(${originalIdx}, ${itemIdx})"
+                  class="h-11 px-3.5 rounded-xl font-extrabold text-xs transition active:scale-95 ${
+                    isDone
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
+                  }">
+                  ${isDone ? '✓ Verified' : 'Load Full'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${isStopComplete ? 'border-emerald-400' : 'border-slate-200'} overflow-hidden">
+            <div class="px-3.5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  ${bedTag}
+                  <span class="text-xs font-black ${isStopComplete ? 'text-emerald-700' : 'text-slate-600'}">${stopLoaded}/${stopOrdered} loaded</span>
+                </div>
+                <h3 class="text-sm sm:text-base font-black text-slate-900 truncate">${escapeHtml(stop.title)}</h3>
+                ${stop.note ? `<p class="text-[11px] font-bold text-amber-800 mt-0.5">Note: ${escapeHtml(stop.note)}</p>` : ''}
+              </div>
+              <button type="button" onclick="markEntireStopLoaded(${originalIdx})"
+                class="h-9 px-3 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 text-xs font-extrabold text-slate-800">
+                Verify All Stop
+              </button>
+            </div>
+            <div class="p-3 space-y-2.5">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustLoadedQty(stopIdx, itemIdx, delta) {
+      const item = appState.stops[stopIdx]?.items[itemIdx];
+      if (!item) return;
+      item.loadedQty = Math.max(0, item.loadedQty + delta);
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    function toggleFullLoaded(stopIdx, itemIdx) {
+      const item = appState.stops[stopIdx]?.items[itemIdx];
+      if (!item) return;
+      item.loadedQty = item.loadedQty === item.qty ? 0 : item.qty;
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    function markEntireStopLoaded(stopIdx) {
+      const stop = appState.stops[stopIdx];
+      if (!stop) return;
+      const allDone = stop.items.every(i => i.loadedQty === i.qty);
+      stop.items.forEach(i => { i.loadedQty = allDone ? 0 : i.qty; });
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    function deleteItem(stopIdx, itemIdx) {
+      appState.stops[stopIdx].items.splice(itemIdx, 1);
+      if (appState.stops[stopIdx].items.length === 0) {
+        appState.stops.splice(stopIdx, 1);
+      }
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    /* ================= MODAL: ADD / EDIT ITEM ================= */
+    function openItemModal(stopIdx = -1, itemIdx = -1) {
+      document.getElementById('editStopIndex').value = stopIdx;
+      document.getElementById('editItemIndex').value = itemIdx;
+
+      if (stopIdx >= 0 && itemIdx >= 0) {
+        const stop = appState.stops[stopIdx];
+        const item = stop.items[itemIdx];
+        document.getElementById('itemModalTitle').textContent = 'Edit Loading Item';
+        document.getElementById('modalStopInput').value = stop.title;
+        document.getElementById('modalProductInput').value = item.product;
+        document.getElementById('modalLengthInput').value = item.lengthFeet || '';
+        document.getElementById('modalQtyInput').value = item.qty;
+        document.getElementById('modalUnitInput').value = item.unit;
+        document.getElementById('modalNoteInput').value = item.spec || '';
+      } else {
+        document.getElementById('itemModalTitle').textContent = 'Add Loading Item';
+        document.getElementById('modalStopInput').value = appState.stops[appState.stops.length - 1]?.title || '';
+        document.getElementById('modalProductInput').value = '';
+        document.getElementById('modalLengthInput').value = '';
+        document.getElementById('modalQtyInput').value = '1';
+        document.getElementById('modalUnitInput').value = 'nos';
+        document.getElementById('modalNoteInput').value = '';
+      }
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function saveItemFromModal() {
+      const stopIdx = parseInt(document.getElementById('editStopIndex').value, 10);
+      const itemIdx = parseInt(document.getElementById('editItemIndex').value, 10);
+      const stopTitle = document.getElementById('modalStopInput').value.trim() || 'Dispatch Stop';
+      const product = document.getElementById('modalProductInput').value.trim();
+      if (!product) {
+        alert('Please enter a product or sheet name.');
+        return;
+      }
+      const lengthFeet = parseFloat(document.getElementById('modalLengthInput').value) || 0;
+      const qty = Math.max(1, parseInt(document.getElementById('modalQtyInput').value, 10) || 1);
+      const unit = document.getElementById('modalUnitInput').value;
+      const spec = document.getElementById('modalNoteInput').value.trim();
+      const category = (unit !== 'nos' || /(screw|crowbar|கடப்பாறை|shovel|hammer|\blb\b|roll|coil|பிளைன்)/i.test(product))
+        ? 'accessory'
+        : 'sheet';
+
+      if (stopIdx >= 0 && itemIdx >= 0) {
+        const stop = appState.stops[stopIdx];
+        const item = stop.items[itemIdx];
+        stop.title = stopTitle;
+        item.product = product;
+        item.lengthFeet = lengthFeet;
+        item.qty = qty;
+        item.unit = unit;
+        item.spec = spec;
+        item.category = category;
+      } else {
+        let targetStop = appState.stops.find(s => s.title.toLowerCase() === stopTitle.toLowerCase());
+        if (!targetStop) {
+          targetStop = { id: 'stop_' + Date.now(), title: stopTitle, note: '', items: [] };
+          appState.stops.push(targetStop);
+        }
+        targetStop.items.push({
+          id: 'item_' + Date.now(),
+          product,
+          lengthFeet,
+          qty,
+          loadedQty: 0,
+          unit,
+          category,
+          spec
+        });
+      }
+
+      closeModal('itemModal');
+      saveToStorage();
+      renderChecklist();
+      updateBottomSummaryBar();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    /* ================= TOTALS, GATEKEEPER CHECK & WHATSAPP REPORT ================= */
+    function calculateTotals() {
+      let orderedSheets = 0;
+      let loadedSheets = 0;
+      let orderedRft = 0;
+      let loadedRft = 0;
+      let orderedAcc = 0;
+      let loadedAcc = 0;
+      const discrepancies = [];
+
+      appState.stops.forEach((stop) => {
+        stop.items.forEach((item) => {
+          if (item.category === 'sheet') {
+            orderedSheets += item.qty;
+            loadedSheets += item.loadedQty;
+            orderedRft += item.qty * (item.lengthFeet || 0);
+            loadedRft += item.loadedQty * (item.lengthFeet || 0);
+          } else {
+            orderedAcc += item.qty;
+            loadedAcc += item.loadedQty;
+          }
+
+          if (item.loadedQty !== item.qty) {
+            const diff = item.loadedQty - item.qty;
+            discrepancies.push({
+              stop: stop.title,
+              label: `${item.lengthFeet > 0 ? item.lengthFeet + 'ft ' : ''}${item.product}`,
+              ordered: item.qty,
+              loaded: item.loadedQty,
+              unit: item.unit,
+              diff
+            });
+          }
+        });
+      });
+
+      return { orderedSheets, loadedSheets, orderedRft, loadedRft, orderedAcc, loadedAcc, discrepancies };
+    }
+
+    function updateBottomSummaryBar() {
+      const t = calculateTotals();
+      const sheetsEl = document.getElementById('summarySheetsBadge');
+      const pillEl = document.getElementById('summaryStatusPill');
+      const subEl = document.getElementById('summarySubline');
+      if (!sheetsEl) return;
+
+      sheetsEl.textContent = `${t.loadedSheets} / ${t.orderedSheets} Sheets`;
+      subEl.textContent = `${t.loadedRft.toFixed(1).replace(/\.0$/, '')} / ${t.orderedRft.toFixed(1).replace(/\.0$/, '')} rft • ${t.loadedAcc}/${t.orderedAcc} boxes/tools`;
+
+      if (appState.stops.length === 0) {
+        pillEl.textContent = 'Empty';
+        pillEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      } else if (t.discrepancies.length === 0) {
+        pillEl.textContent = '100% Verified';
+        pillEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950';
+      } else {
+        pillEl.textContent = `${t.discrepancies.length} Pending`;
+        pillEl.className = 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500 text-slate-950';
+      }
+    }
+
+    function openWhatsAppModal() {
+      const t = calculateTotals();
+      const alertBox = document.getElementById('gatekeeperAlertBox');
+      if (t.discrepancies.length === 0 && appState.stops.length > 0) {
+        alertBox.className = 'p-3 rounded-xl text-xs font-extrabold bg-emerald-50 border border-emerald-300 text-emerald-900';
+        alertBox.textContent = 'GATE PASS APPROVED: Every sheet, length, and box matches the order 100%.';
+      } else {
+        alertBox.className = 'p-3 rounded-xl text-xs font-extrabold bg-rose-50 border border-rose-300 text-rose-900';
+        alertBox.textContent = `WARNING — ${t.discrepancies.length} ITEM MISMATCH(ES): Check short/extra quantities before releasing the lorry!`;
+      }
+
+      const dateStr = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const lines = [
+        `*AHAMAD & COMPANY — LORRY LOADING REPORT*`,
+        `Date: ${dateStr}`,
+        `Lorry No: *${appState.lorryNo || 'NOT ENTERED'}*`,
+        `Depot: ${appState.depot}`,
+        `Verified By: ${getActiveSupervisorName()}`,
+        `--------------------------------`
+      ];
+
+      appState.stops.forEach((stop, idx) => {
+        lines.push(`*${idx + 1}. ${stop.title}*${stop.note ? ` (${stop.note})` : ''}`);
+        stop.items.forEach((it) => {
+          const statusIcon = it.loadedQty === it.qty ? '✅' : (it.loadedQty > it.qty ? '⚠️ EXTRA' : '❌ SHORT');
+          const lenStr = it.lengthFeet > 0 ? `${it.lengthFeet}' ` : '';
+          const specStr = it.spec ? ` [${it.spec}]` : '';
+          lines.push(`  • ${lenStr}${it.product}${specStr}: *${it.loadedQty}/${it.qty} ${it.unit}* ${statusIcon}`);
+        });
+      });
+
+      lines.push(`--------------------------------`);
+      lines.push(`*Total Sheets:* ${t.loadedSheets}/${t.orderedSheets} nos (${t.loadedRft.toFixed(1).replace(/\.0$/, '')} rft)`);
+      if (t.orderedAcc > 0) {
+        lines.push(`*Boxes / Rolls / Tools:* ${t.loadedAcc}/${t.orderedAcc}`);
+      }
+      lines.push(`*Gate Status:* ${t.discrepancies.length === 0 ? 'VERIFIED OK ✅' : `MISMATCH (${t.discrepancies.length} items) ⚠️`}`);
+
+      const reportText = lines.join('\n');
+      document.getElementById('whatsappReportOutput').value = reportText;
+      document.getElementById('shareWhatsAppLink').href = `https://wa.me/?text=${encodeURIComponent(reportText)}`;
+      document.getElementById('whatsappModal').classList.remove('hidden');
+    }
+
+    function copyWhatsAppReport() {
+      const textarea = document.getElementById('whatsappReportOutput');
+      const text = textarea.value;
+      const btn = document.getElementById('copyReportBtn');
+
+      const markCopied = () => {
+        btn.textContent = 'Copied!';
+        saveSnapshotToHistory();
+        setTimeout(() => { btn.textContent = 'Copy Text'; }, 1800);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopyText(text, markCopied));
+      } else {
+        fallbackCopyText(text, markCopied);
+      }
+    }
+
+    function fallbackCopyText(text, onSuccess) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.top = '0';
+      temp.style.left = '0';
+      temp.style.fontSize = '20px';
+      document.body.appendChild(temp);
+      if (/ipad|iphone/i.test(navigator.userAgent)) {
+        const range = document.createRange();
+        range.selectNodeContents(temp);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        temp.setSelectionRange(0, 999999);
+      } else {
+        temp.select();
+      }
+      try {
+        document.execCommand('copy');
+        if (onSuccess) onSuccess();
+      } catch (e) {
+        alert('Select and copy the report text manually.');
+      }
+      document.body.removeChild(temp);
+    }
+
+    /* ================= DISPATCH HISTORY ================= */
+    function saveSnapshotToHistory() {
+      if (appState.stops.length === 0) return;
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        const t = calculateTotals();
+        list.unshift({
+          id: 'hist_' + Date.now(),
+          savedAt: new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+          lorryNo: appState.lorryNo || 'No Vehicle #',
+          depot: appState.depot,
+          supervisor: getActiveSupervisorName(),
+          summary: `${t.loadedSheets}/${t.orderedSheets} sheets • ${appState.stops.length} stops`,
+          snapshot: JSON.parse(JSON.stringify({ ...appState, photos: [] }))
+        });
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 25)));
+        updateHistoryCountBadge();
+      } catch (e) {
+        console.warn('History save skipped:', e);
+      }
+    }
+
+    function updateHistoryCountBadge() {
+      const badge = document.getElementById('historyCountBadge');
+      if (!badge) return;
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        badge.textContent = list.length;
+      } catch (e) {
+        badge.textContent = '0';
+      }
+    }
+
+    function openHistoryModal() {
+      const box = document.getElementById('historyListContainer');
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      } catch (e) {
+        list = [];
+      }
+
+      if (list.length === 0) {
+        box.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">No saved dispatch trips yet. Tap "Verify & WhatsApp" after loading a lorry to archive a trip.</p>';
+      } else {
+        box.innerHTML = list.map((entry, idx) => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-black text-slate-900">${escapeHtml(entry.lorryNo)} <span class="text-slate-400 font-semibold">• ${escapeHtml(entry.savedAt)}</span></p>
+              <p class="text-[11px] font-bold text-slate-600 truncate">${escapeHtml(entry.summary)} (${escapeHtml(entry.supervisor)})</p>
+            </div>
+            <button type="button" onclick="restoreHistoryEntry(${idx})" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold">
+              Load
+            </button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function restoreHistoryEntry(idx) {
+      try {
+        const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        if (!list[idx]) return;
+        appState = { ...list[idx].snapshot, photos: [] };
+        saveToStorage();
+        loadFromStorage();
+        renderPhotosGrid();
+        renderChecklist();
+        updateBottomSummaryBar();
+        closeModal('historyModal');
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+  </script>
+</body>
+</html>
